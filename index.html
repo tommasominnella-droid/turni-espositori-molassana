@@ -76,7 +76,7 @@
     <h1>TURNI ESPOSITORI 2027 Congregazione Genova Molassana</h1>
     <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
       <label style="font-size:20px;"><strong>📅 Mese:</strong> <select id="selMese" style="width:auto; font-weight:bold;" onchange="render()"></select></label>
-      <button onclick="window.print()">🖨️ Stampa / Salva PDF</button>
+      <button onclick="stampaPDF()">🖨️ Stampa / Salva PDF</button>
       <button style="background:#0284c7" onclick="svuotaMese()">🧹 Pulisci Mese</button>
       <button style="background:#15803d" onclick="scaricaBackup()">💾 Scarica backup</button>
       <button style="background:#7c3aed" onclick="document.getElementById('fileBackup').click()">📂 Carica backup</button>
@@ -247,7 +247,15 @@
   const dati = {};
   let pronto = false;
   let ricevendoDalCloud = false;
-
+function stampaPDF() {
+  const mese = +document.getElementById("selMese").value;
+  const titoloOriginale = document.title;
+  document.title = `Turni Espositori - ${mesi[mese]} 2027`;
+  window.print();
+  setTimeout(() => {
+    document.title = titoloOriginale;
+  }, 500);
+}
   function statoAttuale() {
     return { versione: 1, dati, nomi, disp, postazioni, giorniDefault };
   }
