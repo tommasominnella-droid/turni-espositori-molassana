@@ -318,7 +318,24 @@ td.giorno-ombroso select {
   <div id="contatore"><span class="badge">Amato Angelo: <strong>0</strong></span><span class="badge">Amato Silvia: <strong>0</strong></span><span class="badge">Bertone Manuel: <strong>0</strong></span><span class="badge">Bizzocoli Luigi: <strong>0</strong></span><span class="badge">Bizzocoli Paola: <strong>0</strong></span><span class="badge">Catalogna Caterina: <strong>0</strong></span><span class="badge">Catalogna Enza: <strong>1</strong></span><span class="badge">Cossu Mina: <strong>0</strong></span><span class="badge">Cossu Vittorio: <strong>0</strong></span><span class="badge">Cracchiolo Simona: <strong>0</strong></span><span class="badge">D'Arrigo Ferdinando: <strong>0</strong></span><span class="badge">D'Arrigo Luciano: <strong>0</strong></span><span class="badge">D'Arrigo Michela: <strong>0</strong></span><span class="badge">De Pinto, Filippo: <strong>0</strong></span><span class="badge">De Vitale Domenico: <strong>0</strong></span><span class="badge">De Vitale Lucia: <strong>0</strong></span><span class="badge">Elia Sarah: <strong>0</strong></span><span class="badge">Federici Angela: <strong>1</strong></span><span class="badge">Federici Angelo: <strong>0</strong></span><span class="badge">Franconeri Giovanna: <strong>0</strong></span><span class="badge">Franconeri Stefano: <strong>0</strong></span><span class="badge">Gelponi GianPaolo: <strong>0</strong></span><span class="badge">Ginefra Vita: <strong>0</strong></span><span class="badge">Minnella Federica: <strong>0</strong></span><span class="badge">Minnella Tommaso: <strong>0</strong></span><span class="badge">Mori Alice: <strong>0</strong></span><span class="badge">Mori Andrea: <strong>0</strong></span><span class="badge">Mori Fiorenza: <strong>0</strong></span><span class="badge">Mori Giulia: <strong>0</strong></span><span class="badge">Napoli Giuseppe: <strong>0</strong></span><span class="badge">Napoli Marisa: <strong>0</strong></span><span class="badge">Peghini Daniela: <strong>0</strong></span><span class="badge">Ponte Gianni: <strong>0</strong></span><span class="badge">Ponte Ornella: <strong>0</strong></span><span class="badge">Prestia Arianna: <strong>0</strong></span><span class="badge">Prestia Giuliano: <strong>0</strong></span><span class="badge">Puddu Simone: <strong>0</strong></span><span class="badge">Reina Loredana: <strong>0</strong></span><span class="badge">Reina Vincenzo: <strong>0</strong></span><span class="badge">Sabatini Luigi: <strong>0</strong></span><span class="badge">Silvestrini Barbara: <strong>0</strong></span><span class="badge">Silvestrini Dario: <strong>0</strong></span><span class="badge">Stracquadanio Angelo: <strong>0</strong></span><span class="badge">Stracquadanio Giorgia: <strong>0</strong></span><span class="badge">Stracquadanio Giuseppe: <strong>0</strong></span><span class="badge">Strata Marzio: <strong>0</strong></span><span class="badge">Strata Wilma: <strong>0</strong></span><span class="badge">Tavino Debora: <strong>0</strong></span><span class="badge">Tavino Mattia: <strong>0</strong></span><span class="badge">Trucco Giorgio: <strong>0</strong></span><span class="badge">Trucco Samanta: <strong>0</strong></span><span class="badge">Zuppardo Vittoria: <strong>0</strong></span></div>
 </div>
 
-<script>
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://gstatic.com";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDLbLgUOEkmfA_ze9kEGrTytn6WW7aaLPk",
+    authDomain: "turni-espositori-molassa-41fdb.firebaseapp.com",
+    projectId: "turni-espositori-molassa-41fdb",
+    storageBucket: "turni-espositori-molassa-41fdb.firebasestorage.app",
+    messagingSenderId: "450764998877",
+    appId: "1:450764998877:web:afddd48230bfa402e87334",
+    measurementId: "G-TN59TG81S1"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const docRef = doc(db, "turni_congregazione", "molassana_2027");
+
 let postazioni = [
   "LIDL Via Emilia",
   "BASKO Via Molassana",
@@ -420,13 +437,15 @@ function applicaStato(s) {
   giorniDefault = s.giorniDefault || giorniDefault;
 }
 
-function salvaAuto() {
+async function salvaAuto() {
   const stato = document.getElementById("statoSalvataggio");
+  localStorage.setItem(CHIAVE, JSON.stringify(statoAttuale()));
   try {
-    localStorage.setItem(CHIAVE, JSON.stringify(statoAttuale()));
-    stato.textContent = "✅ Salvato alle " + new Date().toLocaleTimeString("it-IT");
+    stato.textContent = "⏳ Sincronizzazione...";
+    await setDoc(docRef, statoAttuale());
+    stato.textContent = "🟢 Online - Sincronizzato alle " + new Date().toLocaleTimeString("it-IT");
   } catch (e) {
-    stato.textContent = "⚠️ Salvataggio automatico non riuscito: usa \"Scarica backup\"";
+    stato.textContent = "⚠️ Errore sync: " + e.message;
   }
 }
 
@@ -473,7 +492,17 @@ function init() {
   pronto = true;
   render();
 }
-
+onSnapshot(docRef, (snap) => {
+  if (snap.exists()) {
+    pronto = false;
+    applicaStato(snap.data());
+    renderPostazioni();
+    aggiornaSelectNomi();
+    render();
+    pronto = true;
+    document.getElementById("statoSalvataggio").textContent = "🟢 Online - Sincronizzato";
+  }
+});
 function rilevaGiornoPostazione() {
   const testo = document.getElementById("nuovaPostazione").value.toLowerCase();
   const sel = document.getElementById("giornoNuovaPostazione");
@@ -703,7 +732,17 @@ function salvaDispProclamatore() {
   };
   render();
 }
-
+window.render = render;
+window.stampaPDF = stampaPDF;
+window.svuotaMese = svuotaMese;
+window.scaricaBackup = scaricaBackup;
+window.caricaBackup = caricaBackup;
+window.rilevaGiornoPostazione = rilevaGiornoPostazione;
+window.aggiungiPostazione = aggiungiPostazione;
+window.aggiungiNome = aggiungiNome;
+window.rimuoviNome = rimuoviNome;
+window.caricaDispProclamatore = caricaDispProclamatore;
+window.salvaDispProclamatore = salvaDispProclamatore;
 init();
 </script>
 
